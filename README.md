@@ -41,7 +41,9 @@ F103 还可选 CAN、I²C1–2、SPI1–2。F407 还可选 CAN1–2、I²C1–3�
 | I²C | 100 kHz，7 位地址 |
 | SPI | 主机、全双工、Mode 0、8 位、MSB 先发、软件 NSS。SPI1 采用 128 分频，其余 SPI 采用 64 分频。F103 约为 0.56 MHz，F407 约为 0.66 MHz |
 
-生成代码会初始化勾选的外设。应用逻辑在 `USER CODE` 区域内添加。舵机输出可用 `HAL_TIM_PWM_Start()` 启动，通道号以 `PINOUT.md` 为准。CAN 通信需要按应用配置接收过滤器、调用 `HAL_CAN_Start()`，并添加 C610/C620 的报文收发逻辑。更改引脚、波特率、DMA 或中断等配置时，用 CubeMX 打开 `.ioc` 后调整并重新生成。
+F407 的 CAN1 按往年 `Gantry_Trial` 工程配置，优先使用 PA11（RX）和 PA12（TX），采用 AF9 推挽、无上下拉、GPIO 速度 Very High。位时序为 Prescaler = 6、BS1 = 5 TQ、BS2 = 1 TQ、SJW = 1 TQ，FIFO0 接收中断优先级为 5，子优先级为 0。
+
+生成代码会初始化勾选的外设。应用逻辑在 `USER CODE` 区域内添加。舵机输出可用 `HAL_TIM_PWM_Start()` 启动，通道号以 `PINOUT.md` 为准。CAN 通信需要按应用配置接收过滤器、调用 `HAL_CAN_Start()`，并添加 C610/C620 的报文收发逻辑。F407 的 CAN1 使用中断接收时，在启动后用 `HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING)` 打开 FIFO0 消息通知。更改引脚、波特率、DMA 或中断等配置时，用 CubeMX 打开 `.ioc` 后调整并重新生成。
 
 ## 编译、烧录和调试
 

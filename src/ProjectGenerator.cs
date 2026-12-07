@@ -159,6 +159,7 @@ internal static class ProjectGenerator
         string calls = String.Concat(modules.Select(module => "  " + module.Function + "();\n"));
         main = main.Replace("  /* USER CODE BEGIN 2 */", calls + "  /* USER CODE BEGIN 2 */");
         File.WriteAllText(mainPath, main, Utf8);
+        if (modules.Any(module => module.IsF407Can1)) WriteCan1Interrupt(staging);
         foreach (string driver in modules.Select(module => module.Driver).Distinct())
         {
             string setting = "#define HAL_" + driver.ToUpperInvariant() + "_MODULE_ENABLED";
@@ -174,6 +175,24 @@ internal static class ProjectGenerator
         File.WriteAllText(makefilePath, makefile, Utf8);
 
         WriteIoc(board, crystal, Path.Combine(staging, name + ".ioc"), modules);
+    }
+
+    private static void WriteCan1Interrupt(string staging)
+    {
+        string sourcePath = Path.Combine(staging, "Core", "Src", "stm32f4xx_it.c");
+        string source = File.ReadAllText(sourcePath, Utf8)
+            .Replace("#include \"stm32f4xx_it.h\"", "#include \"stm32f4xx_it.h\"\n#include \"can.h\"")
+            .Replace("/* USER CODE BEGIN 1 */", "void CAN1_RX0_IRQHandler(void)\n{\n" +
+                "  /* USER CODE BEGIN CAN1_RX0_IRQn 0 */\n  /* USER CODE END CAN1_RX0_IRQn 0 */\n" +
+                "  HAL_CAN_IRQHandler(&hcan1);\n" +
+                "  /* USER CODE BEGIN CAN1_RX0_IRQn 1 */\n  /* USER CODE END CAN1_RX0_IRQn 1 */\n}" +
+                "\n\n/* USER CODE BEGIN 1 */");
+        File.WriteAllText(sourcePath, source, Utf8);
+
+        string headerPath = Path.Combine(staging, "Core", "Inc", "stm32f4xx_it.h");
+        string header = File.ReadAllText(headerPath, Utf8)
+            .Replace("/* USER CODE BEGIN EFP */", "void CAN1_RX0_IRQHandler(void);\n/* USER CODE BEGIN EFP */");
+        File.WriteAllText(headerPath, header, Utf8);
     }
 
     private static void WriteIoc(Board board, int crystal, string path, List<PeripheralCode> modules)

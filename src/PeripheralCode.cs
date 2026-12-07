@@ -8,6 +8,10 @@ internal sealed class PeripheralCode
     private const int TimerPeriodTicks = 1000;
     private const int ServoPeriodTicks = 20000;
     private const int ServoCenterTicks = 1500;
+    private const string CanNormalMode = "CAN_MODE_NORMAL";
+    private const string CanSyncJumpWidth = "CAN_SJW_1TQ";
+    private const string Can1GpioSpeed = "GPIO_SPEED_FREQ_VERY_HIGH";
+    private const int Can1ReceivePriority = 5;
     internal readonly Peripheral Option;
     internal readonly PinRoute Route;
     internal readonly string File;
@@ -50,15 +54,17 @@ internal sealed class PeripheralCode
     }
 
     internal string Declaration { get { return HandleType + "_HandleTypeDef " + Handle + ";"; } }
+    internal bool IsF407Can1 { get { return board.IsF4 && Option.Instance == "CAN1"; } }
 
     // Use a 1 MHz timer counter for both time bases, so one count is one microsecond.
     private string TimerPrescaler { get { return (board.TimerClock(Option.Instance) - 1).ToString(); } }
     private string TimerPeriod { get { return ((Option.Kind == PeripheralKind.Pwm ? ServoPeriodTicks : TimerPeriodTicks) - 1).ToString(); } }
     // APB1 is 36 MHz on F103 and 42 MHz on F407 with either HSE option.
-    // 36 / (2 * 18) and 42 / (3 * 14) both give 1 Mbit/s.
-    private string CanPrescaler { get { return board.IsF4 ? "3" : "2"; } }
-    private string CanSegment1 { get { return board.IsF4 ? "CAN_BS1_11TQ" : "CAN_BS1_14TQ"; } }
-    private string CanSegment2 { get { return board.IsF4 ? "CAN_BS2_2TQ" : "CAN_BS2_3TQ"; } }
+    // Gantry_Trial uses 42 / (6 * 7) for CAN1. CAN2 uses 42 / (3 * 14),
+    // and the F103 uses 36 / (2 * 18). Each gives 1 Mbit/s.
+    private string CanPrescaler { get { return IsF407Can1 ? "6" : board.IsF4 ? "3" : "2"; } }
+    private string CanSegment1 { get { return IsF407Can1 ? "CAN_BS1_5TQ" : board.IsF4 ? "CAN_BS1_11TQ" : "CAN_BS1_14TQ"; } }
+    private string CanSegment2 { get { return IsF407Can1 ? "CAN_BS2_1TQ" : board.IsF4 ? "CAN_BS2_2TQ" : "CAN_BS2_3TQ"; } }
     // SPI1 is on APB2. The resulting SCK is below 1 MHz on both boards.
     private string SpiPrescaler { get { return Option.Instance == "SPI1" ? "SPI_BAUDRATEPRESCALER_128" : "SPI_BAUDRATEPRESCALER_64"; } }
 
@@ -95,6 +101,12 @@ internal sealed class PeripheralCode
                 options["Prescaler"] = CanPrescaler;
                 options["BS1"] = CanSegment1;
                 options["BS2"] = CanSegment2;
+                if (IsF407Can1)
+                {
+                    options["Mode"] = CanNormalMode;
+                    options["SJW"] = CanSyncJumpWidth;
+                    settings["NVIC.CAN1_RX0_IRQn"] = @"true\:" + Can1ReceivePriority + @"\:0\:false\:false\:true\:true\:true\:true\:true";
+                }
                 break;
             case PeripheralKind.I2c:
                 options["ClockSpeed"] = "100000"; break;
@@ -111,6 +123,11 @@ internal sealed class PeripheralCode
                 pins.Add(pin);
                 settings[pin + ".Signal"] = Signals[index];
                 settings[pin + ".Mode"] = PinMode;
+                if (IsF407Can1)
+                {
+                    settings[pin + ".GPIOParameters"] = "GPIO_Speed";
+                    settings[pin + ".GPIO_Speed"] = Can1GpioSpeed;
+                }
             }
         }
         foreach (var setting in options)
@@ -142,6 +159,11 @@ internal sealed class PeripheralCode
         if (Option.Kind == PeripheralKind.Timer) driverFunction = "TIM_Base";
         if (Option.Kind == PeripheralKind.Pwm) driverFunction = "TIM_PWM";
         code.AppendFormat("  if (HAL_{0}_Init(&{1}) != HAL_OK)\n    Error_Handler();\n", driverFunction, Handle);
+        if (IsF407Can1)
+        {
+            code.AppendFormat("  HAL_NVIC_SetPriority(CAN1_RX0_IRQn, {0}, 0);\n", Can1ReceivePriority);
+            code.AppendLine("  HAL_NVIC_EnableIRQ(CAN1_RX0_IRQn);");
+        }
         if (Option.Kind == PeripheralKind.Pwm)
         {
             code.AppendLine("  channel.OCMode = TIM_OCMODE_PWM1;");
@@ -165,7 +187,7 @@ internal sealed class PeripheralCode
         code.AppendFormat("  gpio.Pin = GPIO_PIN_{0};\n", pin.Split('-')[0].Substring(2));
         code.AppendFormat("  gpio.Mode = {0};\n", mode);
         code.AppendLine("  gpio.Pull = GPIO_NOPULL;");
-        code.AppendLine("  gpio.Speed = GPIO_SPEED_FREQ_HIGH;");
+        code.AppendFormat("  gpio.Speed = {0};\n", IsF407Can1 ? Can1GpioSpeed : "GPIO_SPEED_FREQ_HIGH");
         if (board.IsF4) code.AppendFormat("  gpio.Alternate = {0};\n", Option.Alternate);
         code.AppendFormat("  HAL_GPIO_Init(GPIO{0}, &gpio);\n", pin[1]);
     }
@@ -183,8 +205,8 @@ internal sealed class PeripheralCode
                     "CounterMode", "TIM_COUNTERMODE_UP", "Period", TimerPeriod, "ClockDivision", "TIM_CLOCKDIVISION_DIV1",
                     "AutoReloadPreload", "TIM_AUTORELOAD_PRELOAD_DISABLE" };
             case PeripheralKind.Can:
-                return new[] { "Prescaler", CanPrescaler, "Mode", "CAN_MODE_NORMAL",
-                    "SyncJumpWidth", "CAN_SJW_1TQ", "TimeSeg1", CanSegment1, "TimeSeg2", CanSegment2,
+                return new[] { "Prescaler", CanPrescaler, "Mode", CanNormalMode,
+                    "SyncJumpWidth", CanSyncJumpWidth, "TimeSeg1", CanSegment1, "TimeSeg2", CanSegment2,
                     "TimeTriggeredMode", "DISABLE", "AutoBusOff", "DISABLE", "AutoWakeUp", "DISABLE",
                     "AutoRetransmission", "DISABLE", "ReceiveFifoLocked", "DISABLE", "TransmitFifoPriority", "DISABLE" };
             case PeripheralKind.I2c:
