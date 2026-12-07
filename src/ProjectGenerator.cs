@@ -10,6 +10,8 @@ using System.Text.RegularExpressions;
 internal static class ProjectGenerator
 {
     private const string Token = "ITS_TEMPLATE";
+    private const string AppPath = "UserCode/App";
+    private static readonly string[] UserIncludePaths = { AppPath, "UserCode/Config", "UserCode/Lib" };
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
     private static readonly Regex ProjectName = new Regex(@"\A[A-Za-z0-9_][A-Za-z0-9_-]{0,63}\z");
 
@@ -53,7 +55,9 @@ internal static class ProjectGenerator
                 code.Add(new PeripheralCode(board, option, routes[option]));
             }
             Unpack(board, name, id, staging, code);
+            WriteApplication(staging);
             WriteSources(board, crystal, name, staging, code);
+            WriteBuildFiles(staging);
             WritePinout(board, crystal, name, staging, routes);
             Directory.Move(staging, target);
         }
@@ -104,6 +108,19 @@ internal static class ProjectGenerator
                 }
             }
         }
+    }
+
+    private static void WriteApplication(string staging)
+    {
+        foreach (string path in UserIncludePaths)
+            Directory.CreateDirectory(Path.Combine(staging, path));
+
+        string app = Path.Combine(staging, AppPath);
+        File.WriteAllText(Path.Combine(app, "app.c"), "#include \"app.h\"\n\nvoid App_Init(void)\n{\n" +
+            "  /* 在此添加应用初始化代码。 */\n}\n", Utf8);
+        File.WriteAllText(Path.Combine(app, "app.h"), "#ifndef ITS_APP_H\n#define ITS_APP_H\n\n" +
+            "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\nvoid App_Init(void);\n\n" +
+            "#ifdef __cplusplus\n}\n#endif\n\n#endif\n", Utf8);
     }
 
     private static void WriteSources(Board board, int crystal, string name, string staging, List<PeripheralCode> modules)
@@ -157,7 +174,8 @@ internal static class ProjectGenerator
             main = main.Replace("/* Private includes", "#include \"" + stem + ".h\"\n\n/* Private includes");
         }
         string calls = String.Concat(modules.Select(module => "  " + module.Function + "();\n"));
-        main = main.Replace("  /* USER CODE BEGIN 2 */", calls + "  /* USER CODE BEGIN 2 */");
+        main = main.Replace("/* USER CODE BEGIN Includes */", "/* USER CODE BEGIN Includes */\n#include \"app.h\"");
+        main = main.Replace("  /* USER CODE BEGIN 2 */", calls + "  /* USER CODE BEGIN 2 */\n  App_Init();");
         File.WriteAllText(mainPath, main, Utf8);
         if (modules.Any(module => module.IsF407Can1)) WriteCan1Interrupt(staging);
         foreach (string driver in modules.Select(module => module.Driver).Distinct())
@@ -166,15 +184,33 @@ internal static class ProjectGenerator
             config = config.Replace("/* " + setting + " */", setting);
         }
         File.WriteAllText(configPath, config, Utf8);
+
+        WriteIoc(board, crystal, Path.Combine(staging, name + ".ioc"), modules);
+    }
+
+    private static void WriteBuildFiles(string staging)
+    {
         string makefilePath = Path.Combine(staging, "Makefile");
         string makefile = File.ReadAllText(makefilePath, Utf8);
         var sources = Directory.GetFiles(staging, "*.c", SearchOption.AllDirectories)
             .Select(path => path.Substring(staging.Length + 1).Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal);
         makefile = Regex.Replace(makefile, @"(?s)C_SOURCES =.*?(?=# ASM sources)",
             _ => "C_SOURCES = \\\n" + String.Join(" \\\n", sources) + "\n\n");
+        string includeFlags = String.Join(" \\\n", UserIncludePaths.Select(path => "-I" + path));
+        makefile = Regex.Replace(makefile, @"(?s)C_INCLUDES =.*?(?=# compile gcc flags)",
+            match => match.Value.TrimEnd() + " \\\n" + includeFlags + "\n\n");
         File.WriteAllText(makefilePath, makefile, Utf8);
 
-        WriteIoc(board, crystal, Path.Combine(staging, name + ".ioc"), modules);
+        string eidePath = Path.Combine(staging, ".eide", "eide.yml");
+        string eide = File.ReadAllText(eidePath, Utf8);
+        eide = Regex.Replace(eide, @"(?m)^  - Drivers\r?$", "  - Drivers\n  - UserCode");
+        eide = eide.Replace("      incList: []", "      incList:\n" +
+            String.Join("\n", UserIncludePaths.Select(path => "        - " + path)));
+        File.WriteAllText(eidePath, eide, Utf8);
+
+        // CubeMX uses these paths when regenerating the project's Makefile.
+        File.WriteAllText(Path.Combine(staging, ".extSettings"), "[ProjectFiles]\nHeaderPath=" +
+            String.Join(";", UserIncludePaths) + "\n\n[Groups]\nUserCode=" + AppPath + "/app.c;" + AppPath + "/app.h\n", Utf8);
     }
 
     private static void WriteCan1Interrupt(string staging)
