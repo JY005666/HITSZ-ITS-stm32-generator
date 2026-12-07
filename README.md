@@ -43,13 +43,7 @@ F103 还可选 CAN、I²C1–2、SPI1–2。F407 还可选 CAN1–2、I²C1–3�
 
 F407 的 CAN1 按往年 `Gantry_Trial` 工程配置，优先使用 PA11（RX）和 PA12（TX），采用 AF9 推挽、无上下拉、GPIO 速度 Very High。位时序为 Prescaler = 6、BS1 = 5 TQ、BS2 = 1 TQ、SJW = 1 TQ，FIFO0 接收中断优先级为 5，子优先级为 0。
 
-生成代码会初始化勾选的外设。舵机输出可用 `HAL_TIM_PWM_Start()` 启动，通道号以 `PINOUT.md` 为准。CAN 通信需要按应用配置接收过滤器、调用 `HAL_CAN_Start()`，并添加 C610/C620 的报文收发逻辑。F407 的 CAN1 使用中断接收时，在启动后用 `HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING)` 打开 FIFO0 消息通知。更改引脚、波特率、DMA 或中断等配置时，用 CubeMX 打开 `.ioc` 后调整并重新生成。
-
-## 应用代码
-
-在 `UserCode/App/app.c` 的 `App_Init()` 中写应用初始化代码。`Core/Src/main.c` 在外设初始化完成后，从 `USER CODE BEGIN 2` 区域调用它一次。`UserCode/Config/` 可放项目配置，`UserCode/Lib/` 可放通用函数。
-
-EIDE 和 Makefile 已配置应用源文件及头文件目录。CubeMX 重新生成时，`main.c` 的 `USER CODE` 区域保留入口，工程根目录的 `.extSettings` 则把应用层文件和头文件目录带回 Makefile。新增 `.c` 文件时，EIDE 会从 `UserCode/` 扫描。使用 Makefile 时，把新增文件加入 `C_SOURCES`，并登记到 `.extSettings` 的 `UserCode` 文件组。
+生成代码会初始化勾选的外设。应用逻辑在 `USER CODE` 区域内添加。舵机输出可用 `HAL_TIM_PWM_Start()` 启动，通道号以 `PINOUT.md` 为准。CAN 通信需要按应用配置接收过滤器、调用 `HAL_CAN_Start()`，并添加 C610/C620 的报文收发逻辑。F407 的 CAN1 使用中断接收时，在启动后用 `HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING)` 打开 FIFO0 消息通知。更改引脚、波特率、DMA 或中断等配置时，用 CubeMX 打开 `.ioc` 后调整并重新生成。
 
 ## 编译、烧录和调试
 
