@@ -13,12 +13,13 @@ internal sealed class GenerationResultDialog : Form
 
     internal GenerationResultDialog(string projectName, string directory, Action<string> openDirectory)
     {
+        SuspendLayout();
         Text = "工程生成成功";
         AccessibleName = Text;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleDimensions = new SizeF(Dpi.Default, Dpi.Default);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = Palette.Body;
         BackColor = Palette.Border;
@@ -92,6 +93,7 @@ internal sealed class GenerationResultDialog : Form
         Controls.Add(layout);
         AcceptButton = open;
         CancelButton = close;
+        ResumeLayout(true);
     }
 
     protected override void OnShown(EventArgs args)
@@ -106,12 +108,16 @@ internal sealed class GenerationResultDialog : Form
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
         using (var gradient = new LinearGradientBrush(bounds, Palette.HeaderStart, Palette.HeaderEnd, 0F))
             graphics.FillRectangle(gradient, bounds);
-        var divider = new Rectangle(0, bounds.Height - 2, bounds.Width, 2);
+        int lineHeight = Dpi.Pixels(2);
+        var divider = new Rectangle(0, bounds.Height - lineHeight, bounds.Width, lineHeight);
         using (var highlight = new LinearGradientBrush(divider, Palette.Accent, Palette.Aqua, 0F))
             graphics.FillRectangle(highlight, divider);
 
-        int size = bounds.Height / 2;
-        int x = 22, y = (bounds.Height - size) / 2;
+        Size logical = Dpi.Logical(bounds.Size);
+        int size = logical.Height / 2;
+        int x = 22, y = (logical.Height - size) / 2;
+        var state = graphics.Save();
+        graphics.ScaleTransform(Dpi.Scale, Dpi.Scale);
         using (var fill = new SolidBrush(Palette.Aqua))
             graphics.FillEllipse(fill, x, y, size, size);
         using (var stroke = new Pen(Palette.HeaderStart, Math.Max(2F, size * 0.068F)) {
@@ -122,11 +128,12 @@ internal sealed class GenerationResultDialog : Form
                 new PointF(x + size * 0.44F, y + size * 0.67F),
                 new PointF(x + size * 0.73F, y + size * 0.34F)
             });
+        graphics.Restore(state);
 
         int left = x + size + 16;
-        int textWidth = bounds.Width - left - 18;
-        Palette.Write(graphics, "工程生成成功", Palette.Title, new Rectangle(left, 9, textWidth, bounds.Height / 2), Palette.OnDark);
-        Palette.Write(graphics, projectName, Palette.Mono, new Rectangle(left + 2, bounds.Height / 2 + 6,
-            textWidth - 2, bounds.Height / 3), Palette.HeaderHint);
+        int textWidth = logical.Width - left - 18;
+        Palette.Write(graphics, "工程生成成功", Palette.Title, new Rectangle(left, 9, textWidth, logical.Height / 2), Palette.OnDark);
+        Palette.Write(graphics, projectName, Palette.Mono, new Rectangle(left + 2, logical.Height / 2 + 6,
+            textWidth - 2, logical.Height / 3), Palette.HeaderHint);
     }
 }

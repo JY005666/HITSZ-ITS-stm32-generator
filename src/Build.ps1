@@ -14,13 +14,14 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 $target = [IO.Path]::GetFullPath($Output)
 [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
 $icon = Join-Path $PSScriptRoot 'assets\its-stm32.ico'
+$manifest = Join-Path $PSScriptRoot 'App.manifest'
 $teamName = Join-Path $PSScriptRoot 'assets\team-name.png'
 $archive = Join-Path $PSScriptRoot 'firmware.zip'
 $files = @('AssemblyInfo.cs', 'Board.cs', 'PeripheralCode.cs', 'ProjectGenerator.cs', 'SaveLocation.cs', 'StudioControls.cs',
     'GenerationResultDialog.cs', 'Program.cs') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $options = @('/nologo', '/target:winexe', '/optimize+', '/codepage:65001', '/platform:anycpu',
-    "/out:$target", "/win32icon:$icon", "/resource:$icon,its-stm32.ico", "/resource:$archive,firmware.zip",
+    "/out:$target", "/win32manifest:$manifest", "/win32icon:$icon", "/resource:$icon,its-stm32.ico", "/resource:$archive,firmware.zip",
     "/resource:$teamName,team-name.png",
     '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', '/reference:System.IO.Compression.dll')
 & $compiler @options @files

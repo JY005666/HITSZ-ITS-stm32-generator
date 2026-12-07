@@ -66,12 +66,14 @@ internal sealed class GeneratorWindow : Form
 
     internal GeneratorWindow(Icon icon)
     {
+        SuspendLayout();
         Text = "ITS STM32 工程生成器";
         Icon = (Icon)icon.Clone();
         Font = Palette.Body;
         ForeColor = Palette.Text;
         BackColor = Palette.Canvas;
         StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleDimensions = new SizeF(Dpi.Default, Dpi.Default);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(1280, 754);
         MinimumSize = new Size(1060, 690);
@@ -97,6 +99,7 @@ internal sealed class GeneratorWindow : Form
         AcceptButton = create;
         SelectBoard(Board.F103);
         UpdateTarget();
+        ResumeLayout(true);
     }
 
     private HashSet<Peripheral> Selected { get { return choices[board]; } }
@@ -158,6 +161,7 @@ internal sealed class GeneratorWindow : Form
             Padding = new Padding(1, 7, 0, 6), Margin = Padding.Empty };
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 117));
+        actions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         actions.Controls.Add(groupCount, 0, 0);
         group.Dock = DockStyle.Fill;
         group.Margin = Padding.Empty;
@@ -191,6 +195,7 @@ internal sealed class GeneratorWindow : Form
             Dock = DockStyle.Fill, BackColor = Palette.Inspector, ColumnCount = 1, RowCount = 16,
             Margin = Padding.Empty, Padding = new Padding(19, 21, 19, 18)
         };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         foreach (int height in new[] { 39, 23, 45, 24, 42, 83, 15, 24, 45, 24, 45, 23, 38 })
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
