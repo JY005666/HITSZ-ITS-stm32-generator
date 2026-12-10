@@ -85,4 +85,6 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --generate-notes \
-            artifacts/ITS-STM32.exe artifacts/ITS-STM32-osx-arm64.zip artifacts/ITS-STM32-osx-x64.zip
+            'artifacts/ITS-STM32.exe#Windows 版（EXE）' \
+            'artifacts/ITS-STM32-osx-arm64.zip#macOS 版（Apple 芯片）' \
+            'artifacts/ITS-STM32-osx-x64.zip#macOS 版（Intel 芯片）'
