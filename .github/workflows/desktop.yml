@@ -58,7 +58,7 @@ jobs:
           mkdir "$RUNNER_TEMP/its-stm32"
           ditto -x -k 'artifacts/ITS-STM32-${{ matrix.rid }}.zip' "$RUNNER_TEMP/its-stm32"
           app="$RUNNER_TEMP/its-stm32/ITS-STM32.app"
-          lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/ITS-STM32"
+          test "$(lipo -archs "$app/Contents/MacOS/ITS-STM32")" = "$(uname -m)"
           codesign --verify --deep --strict "$app"
           "$app/Contents/MacOS/ITS-STM32" --smoke-test "$RUNNER_TEMP/its-stm32/测试工程"
       - uses: actions/upload-artifact@v4

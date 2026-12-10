@@ -39,6 +39,21 @@ for size in 16 32 128 256 512; do
         --out "$work/ITS-STM32.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$work/ITS-STM32.iconset" -o "$contents/Resources/ITS-STM32.icns"
+
+notices="$contents/Resources/Licenses"
+mkdir -p "$notices"
+cp "$src/THIRD-PARTY-LICENSES.txt" "$notices/"
+packages="$(dotnet nuget locals global-packages --list --force-english-output | sed 's/^global-packages: //')"
+packages="${packages%/}"
+for package in "microsoft.netcore.app.runtime.$rid" skiasharp.nativeassets.macos harfbuzzsharp.nativeassets.macos; do
+    while IFS= read -r -d '' notice; do
+        relative="${notice#"$packages"/}"
+        mkdir -p "$notices/$(dirname "$relative")"
+        cp "$notice" "$notices/$relative"
+    done < <(find "$packages/$package" -type f \( -iname 'license.txt' -o -iname 'third-party-notices.txt' \) -print0)
+    test -d "$notices/$package"
+done
+
 while IFS= read -r -d '' library; do
     codesign --force --sign - "$library"
 done < <(find "$contents/MacOS" -type f -name '*.dylib' -print0)
