@@ -90,7 +90,7 @@ F407 的 CAN1 按往年 `Gantry_Trial` 工程配置，优先使用 PA11（RX）�
 
 ## 准备 GitHub 发布
 
-GitHub Actions 在推送 `main` 和提交 Pull Request 时构建两端。发布时，更新 `src/AssemblyInfo.cs` 中的共同版本号并推送对应的 `v主版本.次版本.修订号` 标签。三个构建全部通过后，工作流会把 Windows EXE 和两个 macOS ZIP 上传到同一个 GitHub Release。
+GitHub Actions 在推送 `main` 和提交 Pull Request 时构建两端。发布时，更新 `src/AssemblyInfo.cs` 中的共同版本号，先推送 `main`，再单独推送对应的 `v主版本.次版本.修订号` 标签。三个构建全部通过后，工作流会把 Windows EXE 和两个 macOS ZIP 上传到同一个 GitHub Release。
 
 STM32Cube 固件来自 [STM32CubeF1 v1.8.6](https://github.com/STMicroelectronics/STM32CubeF1/tree/v1.8.6) 和 [STM32CubeF4 v1.28.3](https://github.com/STMicroelectronics/STM32CubeF4/tree/v1.28.3)。第三方许可随固件打包，并会写入生成工程的 `Drivers/`。发布时保留相应许可，并为生成器源码添加你选定的许可文件。
 

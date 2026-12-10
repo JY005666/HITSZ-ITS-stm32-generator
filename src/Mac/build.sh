@@ -22,7 +22,7 @@ contents="$app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources" "$work/ITS-STM32.iconset"
 
 dotnet publish "$src/ItsStm32.Mac.csproj" -c Release -r "$rid" --self-contained true \
-    -p:DebugType=None -o "$contents/MacOS"
+    -p:PublishSingleFile=true -p:DebugType=None -o "$contents/MacOS"
 chmod +x "$contents/MacOS/ITS-STM32"
 cp "$src/Info.plist" "$contents/Info.plist"
 version="$(sed -nE 's/.*AssemblyFileVersion\("([0-9]+\.[0-9]+\.[0-9]+)\.0"\).*/\1/p' "$src/../AssemblyInfo.cs")"
