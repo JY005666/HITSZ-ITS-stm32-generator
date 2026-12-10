@@ -1,0 +1,102 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ItsStm32.Mac.MainWindow" Title="ITS STM32 工程生成器" Icon="/Assets/its-stm32.png"
+        Width="1200" Height="720" MinWidth="880" MinHeight="590" WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="82,*" ColumnDefinitions="164,*,310">
+    <Border Grid.ColumnSpan="3" BorderThickness="0,0,0,2" BorderBrush="#5BF0E8">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+          <GradientStop Color="#0C1F42" Offset="0" />
+          <GradientStop Color="#123F61" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
+      <Grid Margin="24,9" ColumnDefinitions="*,Auto">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="4">
+          <Image Source="/Assets/team-name.png" Height="38" HorizontalAlignment="Left" />
+          <TextBlock Text="STM32 工程生成程序" Foreground="#9DBBD8" FontSize="12" />
+        </StackPanel>
+        <Image Grid.Column="1" Source="/Assets/its-stm32.png" Height="58" Width="58" />
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Background="#DFEEF9" Padding="12,19,12,16">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="5">
+          <Button x:Name="SelectCompatible" Content="全选兼容项" HorizontalAlignment="Stretch" />
+          <Button x:Name="ClearAll" Classes="rail" Content="清空全部" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <StackPanel x:Name="CategoriesPanel" Spacing="4">
+          <TextBlock Text="外设分类" Classes="muted" Margin="8,0,0,8" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Row="1" Grid.Column="1" Margin="22,18" RowDefinitions="Auto,Auto,Auto,*,Auto">
+      <TextBlock Classes="heading" Text="外设配置" />
+      <Border Grid.Row="1" Margin="0,12,0,8" CornerRadius="14" Padding="18,12" MinHeight="105">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#193977" Offset="0" />
+            <GradientStop Color="#0C5F7B" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="CategoryCode" Foreground="#5BF0E8" />
+          <TextBlock x:Name="CategoryTitle" Foreground="White" FontSize="28" FontWeight="Bold" />
+          <TextBlock x:Name="CategoryHint" Foreground="#BEE4F8" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+        <TextBlock x:Name="GroupCount" VerticalAlignment="Center" Classes="muted" />
+        <Button x:Name="ToggleGroupButton" Grid.Column="1" MinWidth="104" />
+      </Grid>
+      <ScrollViewer x:Name="PeripheralScroll" Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
+        <UniformGrid x:Name="PeripheralsPanel" Columns="3" VerticalAlignment="Top" />
+      </ScrollViewer>
+      <Border Grid.Row="4" BorderBrush="#BAD3E6" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
+        <StackPanel Spacing="5">
+          <TextBlock x:Name="SelectionSummary" FontWeight="SemiBold" />
+          <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" MaxHeight="62" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="1" Grid.Column="2" Background="#F8FCFF" Padding="16,18,16,16">
+      <DockPanel>
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,1.25*" Margin="0,10,0,0">
+          <Button x:Name="OpenFolderButton" Content="打开目录" IsEnabled="False" Margin="0,0,6,0" HorizontalAlignment="Stretch" />
+          <Button x:Name="CreateButton" Grid.Column="1" Classes="primary" Content="生成工程" IsDefault="True" HorizontalAlignment="Stretch" />
+        </Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="工程设置" />
+            <TextBlock Classes="muted" Text="芯片型号" />
+            <UniformGrid x:Name="BoardsPanel" Rows="1" />
+            <TextBlock Classes="muted" Text="外部晶振" />
+            <UniformGrid x:Name="CrystalsPanel" Rows="1" />
+            <Border Background="#E7F6FE" CornerRadius="10" BorderBrush="#BAD3E6" BorderThickness="1" Padding="12">
+              <Grid ColumnDefinitions="*,*">
+                <StackPanel Spacing="3">
+                  <TextBlock Classes="muted" Text="HSE 输入" />
+                  <TextBlock x:Name="InputClock" FontWeight="Bold" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Classes="muted" Text="SYSCLK" />
+                  <TextBlock x:Name="SystemClock" FontWeight="Bold" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock Classes="muted" Text="工程名" Margin="0,8,0,0" />
+            <TextBox x:Name="ProjectName" AutomationProperties.Name="工程名" Text="ITS_Project" />
+            <TextBlock Classes="muted" Text="保存位置" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox x:Name="SaveDirectory" AutomationProperties.Name="保存位置" />
+              <Button x:Name="BrowseButton" Grid.Column="1" Content="浏览" Margin="6,0,0,0" />
+            </Grid>
+            <TextBlock Classes="muted" Text="生成目录" />
+            <TextBlock x:Name="TargetPreview" Classes="muted" TextWrapping="Wrap" MaxHeight="72" />
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

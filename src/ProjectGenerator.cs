@@ -24,9 +24,12 @@ internal static class ProjectGenerator
 
     internal static string NormalizeDirectory(string parent)
     {
-        if (String.IsNullOrWhiteSpace(parent) || parent.Length < 3 ||
-            !(parent.StartsWith(@"\\", StringComparison.Ordinal) ||
-              (parent[1] == ':' && (parent[2] == '\\' || parent[2] == '/'))))
+        if (String.IsNullOrWhiteSpace(parent))
+            throw new ArgumentException("请选择上一级保存文件夹，或输入完整路径。");
+        bool absolute = Path.DirectorySeparatorChar == '/' ? parent[0] == '/' :
+            parent.Length >= 3 && (parent.StartsWith(@"\\", StringComparison.Ordinal) ||
+            (parent[1] == ':' && (parent[2] == '\\' || parent[2] == '/')));
+        if (!absolute)
             throw new ArgumentException("请选择上一级保存文件夹，或输入完整路径。");
         return Path.GetFullPath(parent);
     }
@@ -86,7 +89,7 @@ internal static class ProjectGenerator
                 else continue;
                 if (path == "") continue;
                 string destination = Path.GetFullPath(Path.Combine(staging, path.Replace(Token, name)));
-                if (!destination.StartsWith(staging + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                if (!destination.StartsWith(staging + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                     throw new InvalidDataException("工程模板包含无效路径。");
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
                 using (Stream input = entry.Open())
@@ -169,7 +172,7 @@ internal static class ProjectGenerator
         string makefilePath = Path.Combine(staging, "Makefile");
         string makefile = File.ReadAllText(makefilePath, Utf8);
         var sources = Directory.GetFiles(staging, "*.c", SearchOption.AllDirectories)
-            .Select(path => path.Substring(staging.Length + 1).Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal);
+            .Select(path => path.Substring(staging.Length + 1).Replace(Path.DirectorySeparatorChar, '/')).OrderBy(path => path, StringComparer.Ordinal);
         makefile = Regex.Replace(makefile, @"(?s)C_SOURCES =.*?(?=# ASM sources)",
             _ => "C_SOURCES = \\\n" + String.Join(" \\\n", sources) + "\n\n");
         File.WriteAllText(makefilePath, makefile, Utf8);

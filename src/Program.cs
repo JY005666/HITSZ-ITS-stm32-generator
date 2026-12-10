@@ -25,19 +25,10 @@ internal static class Program
 
 internal sealed class GeneratorWindow : Form
 {
-    private static readonly string[] Categories = { "串口", "定时器", "PWM 输出", "CAN 总线", "I²C 总线", "SPI 总线" };
     private static readonly string[] Signals = { "serial", "timer", "pwm", "can", "i2c", "spi" };
-    private static readonly string[] Identifiers = { "USART / UART", "TIM", "TIM / PWM", "CAN", "I²C", "SPI" };
-    private static readonly string[] Defaults = {
-        "异步串口  ·  115200 baud  ·  8-N-1",
-        "内部时钟  ·  单独启用时为 1 ms",
-        "舵机  ·  50 Hz  ·  中位脉宽 1.5 ms",
-        "C610 / C620  ·  1 Mbit/s  ·  正常模式",
-        "100 kHz  ·  7 位地址",
-        "主机  ·  Mode 0  ·  8 位  ·  SCK ≤ 1 MHz"
-    };
-    private static readonly Board[] boards = { Board.F103, Board.F407, Board.F407VG };
-    private static readonly int[] frequencies = { 8, 25 };
+    private static readonly string[] Categories = GeneratorSession.Categories;
+    private static readonly Board[] boards = GeneratorSession.Boards;
+    private static readonly int[] frequencies = GeneratorSession.Frequencies;
     private readonly StudioButton[] chipButtons = new StudioButton[boards.Length];
     private readonly StudioButton[] crystalButtons = new StudioButton[frequencies.Length];
     private readonly StudioButton[] navigation = new StudioButton[Categories.Length];
@@ -54,11 +45,7 @@ internal sealed class GeneratorWindow : Form
     private readonly Label status = TextLabel("", Palette.Small, Palette.Subtle);
     private readonly Label preview = TextLabel("", Palette.Small, Palette.Subtle);
     private readonly ToolTip tooltips = new ToolTip();
-    private readonly Dictionary<Board, HashSet<Peripheral>> choices =
-        boards.ToDictionary(model => model, model => new HashSet<Peripheral>());
-    private readonly Dictionary<Board, int> crystals = boards.ToDictionary(model => model, model => model.CrystalOptions.Last());
-    private Board board = Board.F103;
-    private int category;
+    private readonly GeneratorSession session = new GeneratorSession();
     private bool syncing;
     private bool busy;
     private bool directoryEdited;
@@ -102,8 +89,10 @@ internal sealed class GeneratorWindow : Form
         ResumeLayout(true);
     }
 
-    private HashSet<Peripheral> Selected { get { return choices[board]; } }
-    private int Crystal { get { return crystals[board]; } }
+    private HashSet<Peripheral> Selected { get { return session.Selected; } }
+    private Board board { get { return session.Model; } }
+    private int category { get { return (int)session.Category; } }
+    private int Crystal { get { return session.Crystal; } }
 
     private Control BuildRail()
     {
@@ -133,7 +122,7 @@ internal sealed class GeneratorWindow : Form
             rail.Controls.Add(nav, 0, index + 1);
         }
         var all = new StudioButton("全选兼容项") { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 7) };
-        all.Click += (sender, args) => SelectMany(board.Options);
+        all.Click += (sender, args) => ApplySelection(session.SelectMany(board.Options));
         rail.Controls.Add(all, 0, 8);
         var clear = new StudioButton("清空全部", ButtonKind.TextOnly) { Dock = DockStyle.Fill, Margin = Padding.Empty };
         clear.Click += (sender, args) => { Selected.Clear(); SetStatus("", false); RefreshChoices(); };
@@ -226,7 +215,7 @@ internal sealed class GeneratorWindow : Form
             var choice = new StudioButton(value + " MHz", ButtonKind.Segment) {
                 Dock = DockStyle.Fill, Margin = new Padding(0, 0, index == 0 ? 5 : 0, 4), Font = Palette.Mono
             };
-            choice.Click += (sender, args) => { crystals[board] = value; UpdateClock(); };
+            choice.Click += (sender, args) => { session.Crystal = value; UpdateClock(); };
             crystalButtons[index] = choice;
             frequency.Controls.Add(choice, index, 0);
         }
@@ -286,7 +275,7 @@ internal sealed class GeneratorWindow : Form
 
     private void SelectBoard(Board selectedBoard)
     {
-        board = selectedBoard;
+        session.Model = selectedBoard;
         for (int index = 0; index < chipButtons.Length; index++)
         {
             chipButtons[index].Selected = boards[index] == board;
@@ -317,68 +306,31 @@ internal sealed class GeneratorWindow : Form
 
     private void SetCategory(int index)
     {
-        category = index;
+        session.Category = (PeripheralKind)index;
         banner.Heading = Categories[index];
-        banner.Code = Identifiers[index];
-        banner.Hint = Defaults[index];
+        banner.Code = GeneratorSession.Identifiers[index];
+        banner.Hint = GeneratorSession.Defaults[index];
         banner.AccessibleName = banner.Heading + "，" + banner.Hint;
         banner.Invalidate();
-        cards.ShowOptions(CurrentGroup(), ToggleOption);
+        cards.ShowOptions(session.CurrentGroup, ToggleOption);
         RefreshChoices();
-    }
-
-    private IEnumerable<Peripheral> CurrentGroup()
-    {
-        return board.Options.Where(option => (int)option.Kind == category);
     }
 
     private void ToggleGroup()
     {
-        Peripheral[] options = CurrentGroup().ToArray();
-        if (options.All(Selected.Contains))
-        {
-            Selected.ExceptWith(options);
-            SetStatus("", false);
-            RefreshChoices();
-        }
-        else SelectMany(options);
+        ApplySelection(session.ToggleGroup());
     }
 
     private void ToggleOption(object sender, EventArgs args)
     {
         if (syncing) return;
         var tile = (OptionTile)sender;
-        if (!tile.Checked)
-        {
-            Selected.Remove(tile.Option);
-            SetStatus("", false);
-        }
-        else if (board.Resolve(Selected.Concat(new[] { tile.Option })) != null)
-        {
-            Selected.Add(tile.Option);
-            SetStatus("", false);
-        }
-        else
-        {
-            var blockers = Selected.Where(option =>
-                board.Resolve(Selected.Where(item => item != option).Concat(new[] { tile.Option })) != null)
-                .Select(option => option.Label).ToArray();
-            string reason = blockers.Length == 0 ? "当前组合没有可用的引脚分配。" :
-                "可取消 " + String.Join("、", blockers) + " 中的一项再试。";
-            SetStatus(tile.Option.Label + " 存在引脚冲突。 " + reason, true);
-        }
-        RefreshChoices();
+        ApplySelection(session.Toggle(tile.Option, tile.Checked));
     }
 
-    private void SelectMany(IEnumerable<Peripheral> options)
+    private void ApplySelection(string warning)
     {
-        var skipped = new List<string>();
-        foreach (var option in options.Where(option => !Selected.Contains(option)))
-        {
-            if (board.Resolve(Selected.Concat(new[] { option })) == null) skipped.Add(option.Label);
-            else Selected.Add(option);
-        }
-        SetStatus(skipped.Count == 0 ? "" : "引脚冲突，跳过 " + String.Join("、", skipped) + "。", skipped.Count > 0);
+        SetStatus(warning, warning.Length > 0);
         RefreshChoices();
     }
 
@@ -395,7 +347,7 @@ internal sealed class GeneratorWindow : Form
             tooltips.SetToolTip(tile, tile.Detail);
             tile.Invalidate();
         }
-        int groupSize = CurrentGroup().Count();
+        int groupSize = session.CurrentGroup.Count();
         int groupSelected = 0;
         for (int index = 0; index < navigation.Length; index++)
         {
@@ -409,15 +361,14 @@ internal sealed class GeneratorWindow : Form
         groupCount.Text = "本组已选  " + groupSelected + " / " + groupSize;
         group.Text = groupSelected == groupSize ? "取消本组选取" : "本组全选";
         group.AccessibleName = group.Text;
-        selectionLabel.Text = Selected.Count == 0 ? "基础工程" : "共选中 " + Selected.Count + " 项外设";
+        selectionLabel.Text = session.SelectionSummary;
         if (String.IsNullOrEmpty(status.Text)) UpdateStatusHint();
         syncing = false;
     }
 
     private void UpdateStatusHint()
     {
-        status.Text = Selected.Count == 0 ? "可直接生成，或勾选需要初始化的外设。" :
-            "引脚以卡片和生成的 PINOUT.md 为准。";
+        status.Text = session.SelectionHint;
         status.ForeColor = Palette.Subtle;
         tooltips.SetToolTip(status, status.Text);
     }

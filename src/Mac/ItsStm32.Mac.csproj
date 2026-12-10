@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ITS-STM32</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.18" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.18" />
+    <Compile Include="../AssemblyInfo.cs;../Board.cs;../PeripheralCode.cs;../ProjectGenerator.cs;../GeneratorSession.cs" />
+    <EmbeddedResource Include="../firmware.zip" LogicalName="firmware.zip" />
+    <AvaloniaResource Include="../assets/team-name.png" Link="Assets/team-name.png" />
+    <AvaloniaResource Include="../assets/its-stm32.png" Link="Assets/its-stm32.png" />
+  </ItemGroup>
+</Project>

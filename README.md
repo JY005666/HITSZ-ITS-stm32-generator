@@ -4,19 +4,29 @@
 
 # ITS STM32 工程生成器
 
-一个 Windows 单文件工具，用来创建可在 STM32CubeMX 中继续配置、在 VS Code 和 Embedded IDE 中构建的工程。生成工程时可以离线运行，芯片驱动、启动代码、链接脚本和项目配置已经打包进 EXE。
+一个 Windows 和 macOS 桌面工具，用来创建可在 STM32CubeMX 中继续配置、在 VS Code 和 Embedded IDE 中构建的工程。两端均可离线生成工程，芯片驱动、启动代码、链接脚本和项目配置随程序打包。
 
 ![STM32F407VGT6 的舵机 PWM 选择界面](src/assets/ui-preview.png)
 
 ## 快速开始
 
-1. 双击 `ITS-STM32.exe`。
+在 [GitHub Releases](https://github.com/JY005666/HITSZ-ITS-stm32-generator/releases) 选择设备对应的版本。macOS 版支持 macOS 14 及以上，解压后双击 `ITS-STM32.app`，无需另外安装 .NET。
+
+| 平台 | 下载文件 |
+| --- | --- |
+| Windows 10 / 11 | `ITS-STM32.exe` |
+| macOS（Apple 芯片） | `ITS-STM32-osx-arm64.zip` |
+| macOS（Intel 芯片） | `ITS-STM32-osx-x64.zip` |
+
+macOS 版使用临时签名，尚未经过 Apple 公证。若系统拦截，确认文件来自本仓库的 Release 后，在「系统设置 → 隐私与安全性」选择「仍要打开」。
+
+1. 双击运行下载的程序。
 2. 选择芯片型号和外部晶振。F103 固定采用 8 MHz，F407 可选 8 MHz 或 25 MHz。请按开发板实际的 **HSE 晶振频率**选择。
 3. 输入工程名，再选择上一级保存文件夹。例如工程名填写 `MotorTest`，保存位置选择 `D:\STM32`，生成目录就是 `D:\STM32\MotorTest`。工程名可使用英文字母、数字、下划线和连字符，首字符不能为连字符。
 4. 在左栏切换 **串口、定时器、PWM、CAN、I²C、SPI**，在中央勾选所需实例。**本组全选**尝试启用当前类别的所有实例，**全选兼容项**尝试在已有选择上添加其余外设。存在引脚冲突时，界面底部会显示无法加入的实例。全部留空会生成基础工程。
 5. 选择 **生成工程**。成功弹窗中可选择 **打开目录** 或 **关闭**。在生成目录双击 `<工程名>.code-workspace`，或用 STM32CubeMX 打开同名 `.ioc`。
 
-首次启动时，保存位置默认为启动时的当前目录。之后会记住上次选择或使用过的保存位置。上次的目录无法访问时，会回到当前目录。
+首次启动时，Windows 默认使用当前目录，macOS 默认使用「文稿」目录。之后会记住上次选择或使用过的保存位置。上次的目录无法访问时，恢复默认位置。
 
 ### 芯片和默认时钟
 
@@ -64,19 +74,23 @@ F407 的 CAN1 按往年 `Gantry_Trial` 工程配置，优先使用 PA11（RX）�
 
 脚本使用系统的 .NET Framework C# 编译器，输出仓库根目录下的 `ITS-STM32.exe`。构建生成器无需启动 CubeMX，也无需下载编译依赖。
 
+在 macOS 安装 .NET 10 SDK，在仓库根目录运行 `bash src/Mac/build.sh`，输出 `artifacts/` 下的应用 ZIP。可传入 `osx-arm64` 或 `osx-x64` 指定目标架构。
+
 - `src/Board.cs` 定义型号、外设和引脚候选。
+- `src/GeneratorSession.cs` 管理两端共用的芯片、晶振与外设选择逻辑。
 - `src/PeripheralCode.cs` 生成外设初始化和 CubeMX 配置。
 - `src/ProjectGenerator.cs` 生成工程文件并保护已有目录。
 - `src/Program.cs` 实现 Windows 界面。
+- `src/Mac/` 实现 macOS 界面和打包脚本。
 - `src/StudioControls.cs` 绘制顶部队标、外设卡片、导航和时钟面板。
 - `src/firmware.zip` 包含嵌入式工程基础文件，以及固定版本的 STM32CubeF1 和 STM32CubeF4 驱动源码。
 - `src/assets/its-stm32.ico` 和 `src/assets/its-stm32.png` 为程序图标与原图。原图由内置 ImageGen 生成。
-- `src/assets/its-team-mark.jpg` 是 ITS 提供的队标参考图，界面右上角使用程序重绘的青蓝线条队标。
-- `src/assets/team-name.png` 是用[马善政毛笔楷书](https://fonts.google.com/specimen/Ma+Shan+Zheng)绘制的「南工其境」字标。字标随 EXE 打包，运行时无需安装字体。
+- `src/assets/its-team-mark.jpg` 是 ITS 提供的队标参考图，Windows 界面右上角使用程序重绘的青蓝线条队标。
+- `src/assets/team-name.png` 是用[马善政毛笔楷书](https://fonts.google.com/specimen/Ma+Shan+Zheng)绘制的「南工其境」字标。字标随程序打包，运行时无需安装字体。
 
 ## 准备 GitHub 发布
 
-将 `README.md` 和 `src/` 放到仓库中。创建 GitHub Release 后，把构建出的 `ITS-STM32.exe` 作为发布附件上传，使用者可以直接下载单个 EXE。
+GitHub Actions 在推送 `main` 和提交 Pull Request 时构建两端。发布时，更新 `src/AssemblyInfo.cs` 中的共同版本号并推送对应的 `v主版本.次版本.修订号` 标签。三个构建全部通过后，工作流会把 Windows EXE 和两个 macOS ZIP 上传到同一个 GitHub Release。
 
 STM32Cube 固件来自 [STM32CubeF1 v1.8.6](https://github.com/STMicroelectronics/STM32CubeF1/tree/v1.8.6) 和 [STM32CubeF4 v1.28.3](https://github.com/STMicroelectronics/STM32CubeF4/tree/v1.28.3)。第三方许可随固件打包，并会写入生成工程的 `Drivers/`。发布时保留相应许可，并为生成器源码添加你选定的许可文件。
 

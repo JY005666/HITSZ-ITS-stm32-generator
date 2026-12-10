@@ -17,7 +17,7 @@ $icon = Join-Path $PSScriptRoot 'assets\its-stm32.ico'
 $manifest = Join-Path $PSScriptRoot 'App.manifest'
 $teamName = Join-Path $PSScriptRoot 'assets\team-name.png'
 $archive = Join-Path $PSScriptRoot 'firmware.zip'
-$files = @('AssemblyInfo.cs', 'Board.cs', 'PeripheralCode.cs', 'ProjectGenerator.cs', 'SaveLocation.cs', 'StudioControls.cs',
+$files = @('AssemblyInfo.cs', 'Board.cs', 'PeripheralCode.cs', 'ProjectGenerator.cs', 'GeneratorSession.cs', 'SaveLocation.cs', 'StudioControls.cs',
     'GenerationResultDialog.cs', 'Program.cs') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $options = @('/nologo', '/target:winexe', '/optimize+', '/codepage:65001', '/platform:anycpu',

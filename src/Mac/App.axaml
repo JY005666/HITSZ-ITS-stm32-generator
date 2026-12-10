@@ -1,0 +1,67 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ItsStm32.Mac.App" RequestedThemeVariant="Light">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="PingFang SC, Microsoft YaHei UI, sans-serif" />
+      <Setter Property="Foreground" Value="#102A48" />
+      <Setter Property="Background" Value="#EFF7FD" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="#F8FCFF" />
+      <Setter Property="BorderBrush" Value="#BAD3E6" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.rail">
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D6EFFA" />
+      <Setter Property="BorderBrush" Value="#0068A2" />
+      <Setter Property="Foreground" Value="#005887" />
+    </Style>
+    <Style Selector="Button.primary /template/ ContentPresenter">
+      <Setter Property="Background" Value="#10549B" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#0069A1" />
+    </Style>
+    <Style Selector="Button.segment">
+      <Setter Property="Margin" Value="0,0,4,0" />
+      <Setter Property="Padding" Value="5,4" />
+    </Style>
+    <Style Selector="Button.segment:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="#EFF7FD" />
+      <Setter Property="BorderBrush" Value="#BAD3E6" />
+    </Style>
+    <Style Selector="ToggleButton.tile">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderBrush" Value="#BAD3E6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.tile:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D6EFFA" />
+      <Setter Property="BorderBrush" Value="#0068A2" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="#3A5672" />
+    </Style>
+  </Application.Styles>
+</Application>

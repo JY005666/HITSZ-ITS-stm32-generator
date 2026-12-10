@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ItsStm32.Mac.ResultWindow" Title="工程生成成功" Width="520" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#123F61" Padding="22,18">
+      <StackPanel Spacing="6">
+        <TextBlock Text="工程生成成功" Foreground="White" FontSize="24" FontWeight="Bold" />
+        <TextBlock x:Name="ResultName" Foreground="#BEE4F8" />
+      </StackPanel>
+    </Border>
+    <StackPanel Margin="22,16" Spacing="10">
+      <TextBlock Text="工程目录" Classes="muted" />
+      <TextBox x:Name="ResultPath" TextWrapping="Wrap" IsReadOnly="True" AutomationProperties.Name="工程目录" />
+      <TextBlock x:Name="OpenError" Foreground="#943711" TextWrapping="Wrap" IsVisible="False" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button x:Name="CloseButton" Content="关闭" MinWidth="80" IsCancel="True" />
+        <Button x:Name="OpenButton" Content="打开目录" Classes="primary" MinWidth="110" IsDefault="True" />
+      </StackPanel>
+    </StackPanel>
+  </DockPanel>
+</Window>
